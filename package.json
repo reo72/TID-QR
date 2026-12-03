@@ -1,0 +1,1 @@
+{"name":"tid-qr-adventure","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"node server.mjs","start":"node server.mjs","test":"node --test"},"dependencies":{"qrcode":"^1.5.4"}}
