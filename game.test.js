@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, collect, complete, restore, flowers, findByCode } from './game.js';
+import { fresh, collect, complete, restore, flowers, findByCode } from './public/game.js';
 test('通常6種でクリアし幻の花は必須でない', () => {
   let s = fresh();
   for (const f of flowers.slice(0, 5)) s = collect(s, f.id);

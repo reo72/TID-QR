@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tid-qr",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  // 配信するのは public/ の中だけ。server.mjs や package.json は公開されない。
+  // /api/* だけ Worker を通し、それ以外は静的ファイルをそのまま返す。
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+  },
+  // main 以外のブランチのビルド(npx wrangler preview)に必要。
+  "previews": {},
+}
