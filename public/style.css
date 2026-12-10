@@ -667,6 +667,53 @@ label {
     grid-template-columns: 1fr;
   }
 }
+/* アカウント登録 */
+.signup {
+  text-align: left;
+  max-width: 380px;
+  margin: 0 auto;
+}
+.signup label {
+  display: block;
+  font-weight: 500;
+}
+.signup input {
+  margin: 8px 0 18px;
+  font-size: 16px;
+  background: #fff;
+}
+.signup .micro {
+  margin: 0 0 18px;
+  line-height: 1.8;
+}
+.signup-notice {
+  background: #f7f3e7;
+  border: 1px solid #e8dec5;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.signup-error {
+  color: #a4442b;
+  font-size: 14px;
+  line-height: 1.8;
+  min-height: 1.8em;
+}
+.player-name {
+  margin: -8px 0 14px;
+  font-size: 13px;
+  color: #5d7a52;
+}
+.cert-name {
+  text-align: center;
+  font-family: 'Noto Serif JP', serif;
+  font-size: 18px;
+}
+footer a {
+  color: #7a8871;
+  font-size: 10px;
+}
 /* スマホ用:ゲームを先に見せ、片手で操作しやすくする */
 @media (max-width: 640px) {
   header {
@@ -785,6 +832,10 @@ label {
   /* 名前はヘッダーにあるので、狭い画面では省く */
   footer span {
     display: none;
+  }
+  footer a {
+    font-size: 11px;
+    padding: 12px 6px;
   }
   footer button {
     min-height: 44px;

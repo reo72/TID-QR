@@ -10,6 +10,11 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
+  // 参加者のアカウント・集めた花・ランキングを保存する(SQLite 付きの Durable Object。無料プランで使える)
+  "durable_objects": {
+    "bindings": [{ "name": "STORE", "class_name": "Store" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
   // main 以外のブランチのビルド(npx wrangler preview)に必要。
   "previews": {},
 }

@@ -1,0 +1,229 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;800&display=swap');
+:root {
+  font-family: 'Noto Sans JP', sans-serif;
+  color: #f5f0dc;
+  background: #0f2f25;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 90% 0%, #2c5b45 0%, transparent 50%),
+    radial-gradient(ellipse at 0% 100%, #1d4a39 0%, transparent 45%), #0f2f25;
+}
+.board {
+  max-width: 1400px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 48px) clamp(16px, 4vw, 64px) 32px;
+}
+.board-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #ffffff26;
+  padding-bottom: 16px;
+}
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: clamp(10px, 1vw, 14px);
+  letter-spacing: 3px;
+  color: #d7b66a;
+}
+h1 {
+  margin: 0;
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(30px, 4.2vw, 64px);
+  letter-spacing: 4px;
+}
+.stats {
+  text-align: right;
+}
+.stats p {
+  margin: 0;
+}
+#total {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(28px, 3.2vw, 52px);
+  color: #e8c877;
+}
+.stats small {
+  margin-left: 6px;
+  font-size: clamp(12px, 1.2vw, 18px);
+}
+.updated {
+  font-size: clamp(11px, 1vw, 14px);
+  color: #b9c7b4;
+}
+.rule {
+  font-size: clamp(12px, 1.1vw, 16px);
+  color: #b9c7b4;
+  margin: 14px 0 18px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) 8.5em 4.2em 5em;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 24px);
+  padding: clamp(8px, 1.1vw, 16px) clamp(10px, 1.5vw, 24px);
+  font-size: clamp(16px, 1.9vw, 30px);
+  border-radius: 12px;
+}
+.row + .row,
+#rows .row {
+  margin-top: 6px;
+}
+/* 見出しも本文と同じ文字サイズで列幅を計算し、中の文字だけ小さくする(列がずれないように) */
+.row.head {
+  color: #b9c7b4;
+  letter-spacing: 2px;
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+.row.head span {
+  font-size: clamp(11px, 1vw, 15px);
+}
+#rows .row {
+  background: #ffffff0d;
+  border: 1px solid #ffffff14;
+}
+.rank {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 800;
+  text-align: center;
+}
+.rank-1 {
+  background: linear-gradient(90deg, #e8c87733, #ffffff0d) !important;
+  border-color: #e8c87788 !important;
+}
+.rank-1 .rank {
+  color: #f2d27e;
+  font-size: 1.3em;
+}
+.rank-2 .rank {
+  color: #dfe6ec;
+  font-size: 1.15em;
+}
+.rank-3 .rank {
+  color: #e2a877;
+  font-size: 1.1em;
+}
+.name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-flowers {
+  display: flex;
+  gap: 0.15em;
+  font-style: normal;
+}
+.col-flowers i {
+  font-style: normal;
+  color: #ffffff2e;
+  font-family: Georgia, serif;
+}
+.col-flowers i.got {
+  color: var(--c);
+}
+.col-flowers i.legend {
+  color: #e8c877;
+  margin-left: 0.25em;
+}
+.num {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 800;
+  text-align: right;
+}
+.num small {
+  font-size: 0.6em;
+  color: #b9c7b4;
+  margin-left: 2px;
+}
+.time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  text-align: center;
+  font-size: clamp(16px, 2vw, 28px);
+  color: #b9c7b4;
+  padding: 48px 0;
+}
+.board-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 28px;
+  font-size: 13px;
+}
+.board-foot a {
+  color: #b9c7b4;
+}
+.staff-button {
+  background: none;
+  border: 0;
+  color: #ffffff40;
+  font: inherit;
+  cursor: pointer;
+  padding: 8px;
+}
+.staff-form[hidden] {
+  display: none;
+}
+.staff-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.staff-form input {
+  font-size: 16px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #ffffff55;
+  background: #ffffff14;
+  color: inherit;
+}
+.staff-form button,
+.hide {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #e8c87788;
+  background: #e8c87722;
+  color: #f5f0dc;
+  cursor: pointer;
+}
+.hide {
+  margin-left: 12px;
+  vertical-align: middle;
+}
+.staff-mode .board-head h1::after {
+  content: ' (スタッフ)';
+  font-size: 0.4em;
+  color: #e8c877;
+}
+/* スマホでは花のアイコン列を省いて、順位・名前・数・時間だけにする */
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 2.6em minmax(0, 1fr) 3.4em 4.2em;
+  }
+  .col-flowers {
+    display: none;
+  }
+}
+.row.head span:first-child {
+  text-align: center;
+}
+.row.head span:nth-child(4),
+.row.head span:nth-child(5) {
+  text-align: right;
+}

@@ -4,7 +4,10 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { createApi, securityHeaders } from './api.mjs';
+import { GameStore } from './store.mjs';
 
 const publicDir = fileURLToPath(new URL('./public/', import.meta.url));
 const types = {
@@ -18,7 +21,12 @@ const types = {
 function publicFile(pathname) {
   let name;
   try {
-    name = pathname === '/' ? 'index.html' : decodeURIComponent(pathname.slice(1));
+    name =
+      pathname === '/'
+        ? 'index.html'
+        : pathname === '/ranking'
+          ? 'ranking.html'
+          : decodeURIComponent(pathname.slice(1));
   } catch {
     return null;
   }
@@ -37,7 +45,16 @@ async function readBody(req, limit = 1000) {
   return body;
 }
 
-export function createServer({ staffPin = process.env.STAFF_PIN, maxTries, windowMs } = {}) {
+// 記録はローカルの SQLite ファイル(既定は data/local.sqlite)に保存する。テストでは ':memory:'。
+export function createServer({
+  staffPin = process.env.STAFF_PIN,
+  dbPath = process.env.DB_PATH ?? 'data/local.sqlite',
+  maxTries,
+  windowMs,
+} = {}) {
+  if (dbPath !== ':memory:') mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+  const db = new DatabaseSync(dbPath);
+  const store = new GameStore((query, ...params) => db.prepare(query).all(...params));
   const handleApi = createApi({ maxTries, windowMs });
   return http.createServer(async (req, res) => {
     try {
@@ -45,10 +62,13 @@ export function createServer({ staffPin = process.env.STAFF_PIN, maxTries, windo
       if (url.pathname.startsWith('/api/')) {
         const request = new Request(url, {
           method: req.method,
-          headers: { 'Content-Type': req.headers['content-type'] ?? '' },
+          headers: {
+            'Content-Type': req.headers['content-type'] ?? '',
+            Authorization: req.headers.authorization ?? '',
+          },
           body: req.method === 'POST' ? await readBody(req) : undefined,
         });
-        const r = await handleApi(request, { staffPin, ip: req.socket.remoteAddress });
+        const r = await handleApi(request, { staffPin, ip: req.socket.remoteAddress, store });
         res.writeHead(r.status, Object.fromEntries(r.headers));
         res.end(Buffer.from(await r.arrayBuffer()));
         return;
