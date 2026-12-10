@@ -1,26 +1,222 @@
-import {flowers,fresh,complete,collect,restore} from './game.js';
-const app=document.querySelector('#app'),modal=document.querySelector('#modal');
-const params=new URLSearchParams(location.search), demo=params.get('mode')==='demo', key=demo?'tid-demo-v1':'tid-adventure-v1';
-let state;try{state=restore(localStorage.getItem(key));}catch{state=fresh();}
-let page='adventure',pending=params.get('treasure'), storageFailed=false;
-function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{storageFailed=true;}}
-const count=()=>flowers.slice(0,6).filter(f=>state.collected.includes(f.id)).length;
-const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function dialog(html){modal.innerHTML=`<button class="close" aria-label="閉じる">×</button>${html}`;if(!modal.open)modal.showModal();modal.querySelector('.close').onclick=()=>modal.close();}
-function render(){app.innerHTML=`<header><a class="brand" href="/${demo?'?mode=demo':''}"><span class="seal">✧</span><span>百花星祭<small>DIGITAL EXPLORERS</small></span></a><span class="edition">2027 · 星をめぐる冒険</span><button id="help" class="quiet">遊び方 <span>?</span></button></header>${demo?'<div class="notice">体験モード：花をタップして遊べます。探索の記録とは別に保存されます。</div>':''}${storageFailed?'<div class="notice">記録を保存できません。ブラウザーの保存設定を確認してください。</div>':''}<main><section class="heading"><div><p class="eyebrow">THE STARFLOWER QUEST</p><h1>星の花を<span>さがして。</span></h1><p>アステルとピリカと、きみだけの冒険へ。</p></div><div class="chapter">✦<span>キャンパスに咲く<br>6つの小さな奇跡</span></div></section><div class="layout"><aside class="hero"><img src="/assets/aster.png" alt="星の花を探す探検隊長アステルの紹介"><div class="hero-caption"><span>YOUR ADVENTURE PARTNER</span><h2>「きっと、この先に<br>何かあるよ！」</h2><button id="character" class="glass">ふたりの探検ノート</button></div></aside><section class="workspace"><nav aria-label="ゲームメニュー">${[['adventure','✧','冒険'],['collection','❋','花の図鑑'],['hints','⌖','ヒント']].map(([id,icon,label])=>`<button data-page="${id}" class="${page===id?'active':''}" ${page===id?'aria-current="page"':''}>${icon} ${label}</button>`).join('')}</nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><button id="setup">QR設置・印刷</button><button id="reset">記録をリセット</button></footer></main>`;
-document.querySelector('#help').onclick=help;document.querySelector('#character').onclick=characters;document.querySelector('#setup').onclick=setup;document.querySelector('#reset').onclick=reset;document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});content();}
-function content(){const el=document.querySelector('#content');if(!state.started){el.innerHTML=`<div class="intro"><p class="eyebrow">ようこそ、デジタル探検隊へ</p><h2>きみの発見が、<br>星の花を咲かせる。</h2><p>キャンパスに散らばった6つの星の花。<br>QRコードを見つけて、小さな謎を解こう。</p><div class="steps"><span><b>01</b> 探す</span><span><b>02</b> 読み取る</span><span><b>03</b> 花を集める</span></div><button class="primary" id="start">✦ 冒険をはじめる</button><p class="micro">所要時間 約15〜30分 · 保護者と一緒に参加できます</p>${!demo?'<a class="demo-link" href="/?mode=demo">まずは体験モードで遊ぶ</a>':''}<div class="safety">⌖ 歩くときは画面を閉じよう。<br>QRコードは安全な場所で立ち止まって読み取ってね。</div></div>`;document.querySelector('#start').onclick=()=>{state.started=true;save();render();openPending();};return;}
-el.innerHTML=`<div class="progress-heading"><div><p class="eyebrow">${page==='hints'?'PIRIKA’S GUIDE':page==='collection'?'YOUR COLLECTION':'YOUR ADVENTURE'}</p><h2>${page==='hints'?'ピリカの道しるべ':page==='collection'?'星の花の図鑑':complete(state)?'6つの花が、そろった！':'星の花を集めよう'}</h2></div><div class="count">${count()}<small> / 6</small></div></div><div class="progress" role="progressbar" aria-label="星の花の収集" aria-valuenow="${count()}" aria-valuemin="0" aria-valuemax="6"><i style="width:${count()/6*100}%"></i></div>${page==='hints'?'<p class="description">ぴぴっ！ こっちだよ！<br>探す場所に迷ったら、スタッフにも聞いてね。</p>':'<p class="description">'+(demo?'花をタップして、ミニゲームに挑戦しよう。':'会場のQRコードをスマートフォンのカメラで読み取ろう。')+'</p>'}<div class="flower-grid">${flowers.slice(0,6).map((f,i)=>card(f,i)).join('')}</div><button class="legend" data-flower="legend"><span>❈</span><div><b>${state.collected.includes('legend')?'幻の星花を発見！':'もうひとつの、小さなひみつ'}</b><small>冒険を続けるきみに。幻の星花を探そう。</small></div><span>✧</span></button>${complete(state)?`<button class="primary" id="finish">✦ 冒険の認定証を見る</button>`:!demo?'<button class="primary" id="enter">⌗ QRのURLを入力する</button>':''}<div class="tip"><span>✧</span><p><b>ピリカのひとこと</b><br>急がなくてもだいじょうぶ。きみのペースで探そう！</p></div>`;
-el.querySelectorAll('[data-flower]').forEach(b=>b.onclick=()=>{const f=flowers.find(f=>f.id===b.dataset.flower);if(page==='hints')hint(f);else if(state.collected.includes(f.id))detail(f);else if(demo)challenge(f);else hint(f);});el.querySelector('#finish')?.addEventListener('click',finish);el.querySelector('#enter')?.addEventListener('click',enter);}
-function card(f,i){const got=state.collected.includes(f.id);return `<button class="flower ${got?'found':''}" data-flower="${f.id}" style="--flower:${f.color}"><span class="flower-no">STARFLOWER ${String(i+1).padStart(2,'0')}</span><span class="flower-icon">${got||demo?f.icon:'✧'}</span><b>${f.name}</b><small>${got?'✓ 発見ずみ':page==='hints'?'ヒントを見る':demo?'挑戦する':'まだ見つかっていない'}</small></button>`;}
-function hint(f){dialog(`<p class="eyebrow">PIRIKA’S HINT</p><h2>${f.name}のヒント</h2><p>${f.hint}</p><p class="micro">会場の正式な設置場所はスタッフに確認してね。立入禁止の場所には入らないでね。</p>`);}
-function detail(f){dialog(`<div class="reward" style="color:${f.color}">${f.icon}</div><p class="eyebrow">DISCOVERED</p><h2>${f.name}</h2><p>きみが見つけた、冒険のたいせつな記録。</p>`);}
-function challenge(f){if(state.collected.includes(f.id)){detail(f);return;}dialog(`<p class="eyebrow">小さな謎に挑戦！</p><div class="reward" style="color:${f.color}">${f.icon}</div><h2>${f.name}</h2><p>${f.question}</p><div class="answers">${f.answers.map((a,i)=>`<button data-answer="${i}">${escape(a)}</button>`).join('')}</div><p id="feedback" role="status"></p>`);modal.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{if(Number(b.dataset.answer)!==f.correct){document.querySelector('#feedback').textContent='おしい！ もう一度考えてみよう。';return;}state=collect(state,f.id);save();render();dialog(`<div class="reward sparkle" style="color:${f.color}">${f.icon}</div><p class="eyebrow">STARFLOWER DISCOVERED!</p><h2>${f.name}を見つけた！</h2><p>${complete(state)?'6つの花がそろったよ。受付へ戻ろう！':'きみの冒険に、またひとつ花が咲いた。'}</p><button class="primary" id="continue">${complete(state)?'認定証を見る':'冒険をつづける'}</button>`);modal.querySelector('#continue').onclick=()=>complete(state)?finish():modal.close();});}
-function openPending(){if(!pending||!state.started)return;const f=flowers.find(f=>f.id===pending);pending=null;history.replaceState(null,'',demo?'/?mode=demo':'/');if(f)challenge(f);else dialog('<h2>このQRは見つからないよ</h2><p>百花星祭のQRコードか、スタッフに確認してね。</p>');}
-function enter(){dialog('<h2>QRのURLを入力</h2><p>カメラで開けないときは、読み取ったURLを貼り付けてね。</p><form id="url-form"><label for="qr-url">読み取ったURL</label><input id="qr-url" type="url" required placeholder="https://…/?treasure=fire"><button class="primary">花を確かめる</button><p id="url-error" role="status"></p></form>');modal.querySelector('form').onsubmit=e=>{e.preventDefault();try{const u=new URL(document.querySelector('#qr-url').value);const f=flowers.find(f=>f.id===u.searchParams.get('treasure'));if(u.origin!==location.origin||!f)throw Error();challenge(f);}catch{document.querySelector('#url-error').textContent='この会場のQRのURLを入力してください。';}};}
-function finish(){dialog(`<p class="eyebrow">MISSION COMPLETE</p><div class="reward">✧</div><h2>デジタル探検隊<br>冒険の認定証</h2><p>6つの星の花を見つけたきみへ。<br>すてきな発見をありがとう！</p><div class="certificate">${flowers.slice(0,6).map(f=>`<span style="color:${f.color}">${f.icon}</span>`).join('')}</div><p>${demo?'体験モードの認定証です。景品交換には使えません。':state.exchanged?'この端末では交換済みとして記録されています。':'この画面を受付スタッフに見せてね。'}</p>${!demo&&!state.exchanged?'<button class="quiet" id="exchange">スタッフ用：交換済みにする</button>':''}<p class="micro">端末内の記録です。本番の景品交換は受付台帳でも確認してください。</p>`);modal.querySelector('#exchange')?.addEventListener('click',()=>{dialog('<h2>景品を渡しましたか？</h2><p>受付台帳を確認し、景品を渡した後に記録してください。</p><button class="primary" id="confirm-exchange">交換済みを記録</button>');document.querySelector('#confirm-exchange').onclick=()=>{state.exchanged=true;save();finish();};});}
-function help(){dialog('<p class="eyebrow">HOW TO PLAY</p><h2>冒険のしおり</h2><ol><li>「冒険をはじめる」を押そう。</li><li>会場の星花パネルを探そう。</li><li>スマートフォンのカメラでQRを読み取り、謎に答えよう。</li><li>6つ集まったら受付へ戻ろう！</li></ol><p>毎回、同じ端末・同じブラウザーで開いてね。記録はこのブラウザーに保存されます。</p><div class="safety">歩きスマホは禁止。小さなお子さんは保護者と一緒に。困ったらスタッフに声をかけよう。</div>');}
-function characters(){dialog('<h2>ふたりの探検ノート</h2><div class="character-sheets"><img src="/assets/aster.png" alt="アステルのプロフィール"><img src="/assets/pirika.png" alt="ピリカのプロフィール"></div>');}
-function reset(){dialog('<h2>冒険の記録を消しますか？</h2><p>集めた花と交換済みの記録が消えます。この操作は取り消せません。</p><button class="primary" id="confirm-reset">記録を消して最初に戻る</button>');document.querySelector('#confirm-reset').onclick=()=>{state=fresh();save();modal.close();render();};}
-function setup(){dialog(`<h2>QRパネルを準備する</h2><p>スマートフォンから接続できる公開URL、または同じWi-Fi内のPCのIPアドレスを入力してください。</p><label for="base">会場で使用するURL</label><input id="base" type="url" value="${escape(location.origin)}"><p class="micro">localhost は別のスマートフォンから開けません。ヒントと実際の設置場所を合わせてください。</p><button class="primary" id="generate">7枚のQRパネルを作る</button><div id="panels"></div>`);document.querySelector('#generate').onclick=()=>{let base;try{base=new URL(document.querySelector('#base').value);if(!['http:','https:'].includes(base.protocol))throw Error();}catch{document.querySelector('#panels').textContent='http または https のURLを入力してください。';return;}const target=document.querySelector('#panels');target.innerHTML='<button id="print" class="primary">パネルを印刷する</button>'+flowers.map(f=>{const u=new URL('/',base);u.searchParams.set('treasure',f.id);return `<article class="qr-panel"><p>百花星祭 · 星の花をさがして</p><h2>${f.icon} ${f.name}</h2><img src="/api/qr?url=${encodeURIComponent(u.href)}" alt="${f.name}のQRコード"><p>止まって読み取ろう！</p><small>${escape(u.href)}</small></article>`;}).join('');document.querySelector('#print').onclick=()=>window.print();};}
-render();openPending();
+import { flowers, fresh, complete, collect, restore } from './game.js';
+const app = document.querySelector('#app'),
+  modal = document.querySelector('#modal');
+const params = new URLSearchParams(location.search),
+  demo = params.get('mode') === 'demo',
+  key = demo ? 'tid-demo-v1' : 'tid-adventure-v1';
+let state;
+try {
+  state = restore(localStorage.getItem(key));
+} catch {
+  state = fresh();
+}
+let page = 'adventure',
+  pending = params.get('treasure'),
+  storageFailed = false;
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(state));
+  } catch {
+    storageFailed = true;
+  }
+}
+const count = () => flowers.slice(0, 6).filter((f) => state.collected.includes(f.id)).length;
+const escape = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+function dialog(html) {
+  modal.innerHTML = `<button class="close" aria-label="閉じる">×</button>${html}`;
+  if (!modal.open) modal.showModal();
+  modal.querySelector('.close').onclick = () => modal.close();
+}
+function render() {
+  app.innerHTML = `<header><a class="brand" href="/${demo ? '?mode=demo' : ''}"><span class="seal">✧</span><span>百花星祭<small>DIGITAL EXPLORERS</small></span></a><span class="edition">2027 · 星をめぐる冒険</span><button id="help" class="quiet">遊び方 <span>?</span></button></header>${demo ? '<div class="notice">体験モード：花をタップして遊べます。探索の記録とは別に保存されます。</div>' : ''}${storageFailed ? '<div class="notice">記録を保存できません。ブラウザーの保存設定を確認してください。</div>' : ''}<main><section class="heading"><div><p class="eyebrow">THE STARFLOWER QUEST</p><h1>星の花を<span>さがして。</span></h1><p>アステルとピリカと、きみだけの冒険へ。</p></div><div class="chapter">✦<span>キャンパスに咲く<br>6つの小さな奇跡</span></div></section><div class="layout"><aside class="hero"><img src="/assets/aster.png" alt="星の花を探す探検隊長アステルの紹介"><div class="hero-caption"><span>YOUR ADVENTURE PARTNER</span><h2>「きっと、この先に<br>何かあるよ！」</h2><button id="character" class="glass">ふたりの探検ノート</button></div></aside><section class="workspace"><nav aria-label="ゲームメニュー">${[
+    ['adventure', '✧', '冒険'],
+    ['collection', '❋', '花の図鑑'],
+    ['hints', '⌖', 'ヒント'],
+  ]
+    .map(
+      ([id, icon, label]) =>
+        `<button data-page="${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${icon} ${label}</button>`,
+    )
+    .join(
+      '',
+    )}</nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><button id="setup">QR設置・印刷</button><button id="reset">記録をリセット</button></footer></main>`;
+  document.querySelector('#help').onclick = help;
+  document.querySelector('#character').onclick = characters;
+  document.querySelector('#setup').onclick = setup;
+  document.querySelector('#reset').onclick = reset;
+  document.querySelectorAll('[data-page]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        page = b.dataset.page;
+        render();
+      }),
+  );
+  content();
+}
+function content() {
+  const el = document.querySelector('#content');
+  if (!state.started) {
+    el.innerHTML = `<div class="intro"><p class="eyebrow">ようこそ、デジタル探検隊へ</p><h2>きみの発見が、<br>星の花を咲かせる。</h2><p>キャンパスに散らばった6つの星の花。<br>QRコードを見つけて、小さな謎を解こう。</p><div class="steps"><span><b>01</b> 探す</span><span><b>02</b> 読み取る</span><span><b>03</b> 花を集める</span></div><button class="primary" id="start">✦ 冒険をはじめる</button><p class="micro">所要時間 約15〜30分 · 保護者と一緒に参加できます</p>${!demo ? '<a class="demo-link" href="/?mode=demo">まずは体験モードで遊ぶ</a>' : ''}<div class="safety">⌖ 歩くときは画面を閉じよう。<br>QRコードは安全な場所で立ち止まって読み取ってね。</div></div>`;
+    document.querySelector('#start').onclick = () => {
+      state.started = true;
+      save();
+      render();
+      openPending();
+    };
+    return;
+  }
+  el.innerHTML = `<div class="progress-heading"><div><p class="eyebrow">${page === 'hints' ? 'PIRIKA’S GUIDE' : page === 'collection' ? 'YOUR COLLECTION' : 'YOUR ADVENTURE'}</p><h2>${page === 'hints' ? 'ピリカの道しるべ' : page === 'collection' ? '星の花の図鑑' : complete(state) ? '6つの花が、そろった！' : '星の花を集めよう'}</h2></div><div class="count">${count()}<small> / 6</small></div></div><div class="progress" role="progressbar" aria-label="星の花の収集" aria-valuenow="${count()}" aria-valuemin="0" aria-valuemax="6"><i style="width:${(count() / 6) * 100}%"></i></div>${page === 'hints' ? '<p class="description">ぴぴっ！ こっちだよ！<br>探す場所に迷ったら、スタッフにも聞いてね。</p>' : '<p class="description">' + (demo ? '花をタップして、ミニゲームに挑戦しよう。' : '会場のQRコードをスマートフォンのカメラで読み取ろう。') + '</p>'}<div class="flower-grid">${flowers
+    .slice(0, 6)
+    .map((f, i) => card(f, i))
+    .join(
+      '',
+    )}</div><button class="legend" data-flower="legend"><span>❈</span><div><b>${state.collected.includes('legend') ? '幻の星花を発見！' : 'もうひとつの、小さなひみつ'}</b><small>冒険を続けるきみに。幻の星花を探そう。</small></div><span>✧</span></button>${complete(state) ? `<button class="primary" id="finish">✦ 冒険の認定証を見る</button>` : !demo ? '<button class="primary" id="enter">⌗ QRのURLを入力する</button>' : ''}<div class="tip"><span>✧</span><p><b>ピリカのひとこと</b><br>急がなくてもだいじょうぶ。きみのペースで探そう！</p></div>`;
+  el.querySelectorAll('[data-flower]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const f = flowers.find((f) => f.id === b.dataset.flower);
+        if (page === 'hints') hint(f);
+        else if (state.collected.includes(f.id)) detail(f);
+        else if (demo) challenge(f);
+        else hint(f);
+      }),
+  );
+  el.querySelector('#finish')?.addEventListener('click', finish);
+  el.querySelector('#enter')?.addEventListener('click', enter);
+}
+function card(f, i) {
+  const got = state.collected.includes(f.id);
+  return `<button class="flower ${got ? 'found' : ''}" data-flower="${f.id}" style="--flower:${f.color}"><span class="flower-no">STARFLOWER ${String(i + 1).padStart(2, '0')}</span><span class="flower-icon">${got || demo ? f.icon : '✧'}</span><b>${f.name}</b><small>${got ? '✓ 発見ずみ' : page === 'hints' ? 'ヒントを見る' : demo ? '挑戦する' : 'まだ見つかっていない'}</small></button>`;
+}
+function hint(f) {
+  dialog(
+    `<p class="eyebrow">PIRIKA’S HINT</p><h2>${f.name}のヒント</h2><p>${f.hint}</p><p class="micro">会場の正式な設置場所はスタッフに確認してね。立入禁止の場所には入らないでね。</p>`,
+  );
+}
+function detail(f) {
+  dialog(
+    `<div class="reward" style="color:${f.color}">${f.icon}</div><p class="eyebrow">DISCOVERED</p><h2>${f.name}</h2><p>きみが見つけた、冒険のたいせつな記録。</p>`,
+  );
+}
+function challenge(f) {
+  if (state.collected.includes(f.id)) {
+    detail(f);
+    return;
+  }
+  dialog(
+    `<p class="eyebrow">小さな謎に挑戦！</p><div class="reward" style="color:${f.color}">${f.icon}</div><h2>${f.name}</h2><p>${f.question}</p><div class="answers">${f.answers.map((a, i) => `<button data-answer="${i}">${escape(a)}</button>`).join('')}</div><p id="feedback" role="status"></p>`,
+  );
+  modal.querySelectorAll('[data-answer]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (Number(b.dataset.answer) !== f.correct) {
+          document.querySelector('#feedback').textContent = 'おしい！ もう一度考えてみよう。';
+          return;
+        }
+        state = collect(state, f.id);
+        save();
+        render();
+        dialog(
+          `<div class="reward sparkle" style="color:${f.color}">${f.icon}</div><p class="eyebrow">STARFLOWER DISCOVERED!</p><h2>${f.name}を見つけた！</h2><p>${complete(state) ? '6つの花がそろったよ。受付へ戻ろう！' : 'きみの冒険に、またひとつ花が咲いた。'}</p><button class="primary" id="continue">${complete(state) ? '認定証を見る' : '冒険をつづける'}</button>`,
+        );
+        modal.querySelector('#continue').onclick = () => (complete(state) ? finish() : modal.close());
+      }),
+  );
+}
+function openPending() {
+  if (!pending || !state.started) return;
+  const f = flowers.find((f) => f.id === pending);
+  pending = null;
+  history.replaceState(null, '', demo ? '/?mode=demo' : '/');
+  if (f) challenge(f);
+  else dialog('<h2>このQRは見つからないよ</h2><p>百花星祭のQRコードか、スタッフに確認してね。</p>');
+}
+function enter() {
+  dialog(
+    '<h2>QRのURLを入力</h2><p>カメラで開けないときは、読み取ったURLを貼り付けてね。</p><form id="url-form"><label for="qr-url">読み取ったURL</label><input id="qr-url" type="url" required placeholder="https://…/?treasure=fire"><button class="primary">花を確かめる</button><p id="url-error" role="status"></p></form>',
+  );
+  modal.querySelector('form').onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      const u = new URL(document.querySelector('#qr-url').value);
+      const f = flowers.find((f) => f.id === u.searchParams.get('treasure'));
+      if (u.origin !== location.origin || !f) throw Error();
+      challenge(f);
+    } catch {
+      document.querySelector('#url-error').textContent = 'この会場のQRのURLを入力してください。';
+    }
+  };
+}
+function finish() {
+  dialog(
+    `<p class="eyebrow">MISSION COMPLETE</p><div class="reward">✧</div><h2>デジタル探検隊<br>冒険の認定証</h2><p>6つの星の花を見つけたきみへ。<br>すてきな発見をありがとう！</p><div class="certificate">${flowers
+      .slice(0, 6)
+      .map((f) => `<span style="color:${f.color}">${f.icon}</span>`)
+      .join(
+        '',
+      )}</div><p>${demo ? '体験モードの認定証です。景品交換には使えません。' : state.exchanged ? 'この端末では交換済みとして記録されています。' : 'この画面を受付スタッフに見せてね。'}</p>${!demo && !state.exchanged ? '<button class="quiet" id="exchange">スタッフ用：交換済みにする</button>' : ''}<p class="micro">端末内の記録です。本番の景品交換は受付台帳でも確認してください。</p>`,
+  );
+  modal.querySelector('#exchange')?.addEventListener('click', () => {
+    dialog(
+      '<h2>景品を渡しましたか？</h2><p>受付台帳を確認し、景品を渡した後に記録してください。</p><button class="primary" id="confirm-exchange">交換済みを記録</button>',
+    );
+    document.querySelector('#confirm-exchange').onclick = () => {
+      state.exchanged = true;
+      save();
+      finish();
+    };
+  });
+}
+function help() {
+  dialog(
+    '<p class="eyebrow">HOW TO PLAY</p><h2>冒険のしおり</h2><ol><li>「冒険をはじめる」を押そう。</li><li>会場の星花パネルを探そう。</li><li>スマートフォンのカメラでQRを読み取り、謎に答えよう。</li><li>6つ集まったら受付へ戻ろう！</li></ol><p>毎回、同じ端末・同じブラウザーで開いてね。記録はこのブラウザーに保存されます。</p><div class="safety">歩きスマホは禁止。小さなお子さんは保護者と一緒に。困ったらスタッフに声をかけよう。</div>',
+  );
+}
+function characters() {
+  dialog(
+    '<h2>ふたりの探検ノート</h2><div class="character-sheets"><img src="/assets/aster.png" alt="アステルのプロフィール"><img src="/assets/pirika.png" alt="ピリカのプロフィール"></div>',
+  );
+}
+function reset() {
+  dialog(
+    '<h2>冒険の記録を消しますか？</h2><p>集めた花と交換済みの記録が消えます。この操作は取り消せません。</p><button class="primary" id="confirm-reset">記録を消して最初に戻る</button>',
+  );
+  document.querySelector('#confirm-reset').onclick = () => {
+    state = fresh();
+    save();
+    modal.close();
+    render();
+  };
+}
+function setup() {
+  dialog(
+    `<h2>QRパネルを準備する</h2><p>スマートフォンから接続できる公開URL、または同じWi-Fi内のPCのIPアドレスを入力してください。</p><label for="base">会場で使用するURL</label><input id="base" type="url" value="${escape(location.origin)}"><p class="micro">localhost は別のスマートフォンから開けません。ヒントと実際の設置場所を合わせてください。</p><button class="primary" id="generate">7枚のQRパネルを作る</button><div id="panels"></div>`,
+  );
+  document.querySelector('#generate').onclick = () => {
+    let base;
+    try {
+      base = new URL(document.querySelector('#base').value);
+      if (!['http:', 'https:'].includes(base.protocol)) throw Error();
+    } catch {
+      document.querySelector('#panels').textContent = 'http または https のURLを入力してください。';
+      return;
+    }
+    const target = document.querySelector('#panels');
+    target.innerHTML =
+      '<button id="print" class="primary">パネルを印刷する</button>' +
+      flowers
+        .map((f) => {
+          const u = new URL('/', base);
+          u.searchParams.set('treasure', f.id);
+          return `<article class="qr-panel"><p>百花星祭 · 星の花をさがして</p><h2>${f.icon} ${f.name}</h2><img src="/api/qr?url=${encodeURIComponent(u.href)}" alt="${f.name}のQRコード"><p>止まって読み取ろう！</p><small>${escape(u.href)}</small></article>`;
+        })
+        .join('');
+    document.querySelector('#print').onclick = () => window.print();
+  };
+}
+render();
+openPending();
