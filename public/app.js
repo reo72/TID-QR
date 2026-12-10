@@ -88,7 +88,7 @@ function content() {
 }
 function card(f, i) {
   const got = state.collected.includes(f.id);
-  return `<button class="flower ${got ? 'found' : ''}" data-flower="${f.id}" style="--flower:${f.color}"><span class="flower-no">STARFLOWER ${String(i + 1).padStart(2, '0')}</span><span class="flower-icon">${got || demo ? f.icon : '✧'}</span><b>${f.name}</b><small>${got ? '✓ 発見ずみ' : page === 'hints' ? 'ヒントを見る' : demo ? '挑戦する' : 'まだ見つかっていない'}</small></button>`;
+  return `<button class="flower ${got ? 'found' : ''}" data-flower="${f.id}" style="--flower:${f.color}"><span class="flower-no">STARFLOWER ${String(i + 1).padStart(2, '0')}</span><span class="flower-icon">${got || demo ? f.icon : '✧'}</span><b>${f.name}</b><small>${got ? '✓ 発見ずみ' : page === 'hints' ? 'ヒントを見る' : demo ? '挑戦する' : 'まだだよ'}</small></button>`;
 }
 function hint(f) {
   dialog(

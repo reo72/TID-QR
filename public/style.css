@@ -667,6 +667,185 @@ label {
     grid-template-columns: 1fr;
   }
 }
+/* スマホ用:ゲームを先に見せ、片手で操作しやすくする */
+@media (max-width: 640px) {
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 60px;
+    padding: 0 16px;
+    padding-top: env(safe-area-inset-top);
+    box-sizing: content-box;
+    background: #f7f7efe6;
+    backdrop-filter: blur(8px);
+  }
+  .brand {
+    font-size: 19px;
+    letter-spacing: 2px;
+    gap: 8px;
+  }
+  .seal {
+    font-size: 30px;
+  }
+  .quiet {
+    min-height: 44px;
+  }
+  main {
+    padding: 16px 16px calc(84px + env(safe-area-inset-bottom));
+  }
+  .heading {
+    margin-bottom: 14px;
+  }
+  .heading .eyebrow {
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 27px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  h1 span {
+    white-space: nowrap;
+  }
+  .heading p:not(.eyebrow) {
+    font-size: 13px;
+  }
+  .layout {
+    gap: 14px;
+  }
+  /* キャラクターは小さな帯にして、ゲーム画面がすぐ見えるようにする */
+  .hero {
+    min-height: 132px;
+    max-height: 132px;
+  }
+  .hero > img {
+    object-position: 60% 32%;
+  }
+  .hero-caption {
+    bottom: 14px;
+    left: 16px;
+    right: 16px;
+  }
+  .hero-caption > span {
+    display: none;
+  }
+  .hero-caption h2 {
+    font-size: 17px;
+    line-height: 1.6;
+    margin: 0;
+  }
+  .workspace {
+    min-height: 0;
+    overflow: visible;
+  }
+  /* タブは画面の下に固定(親指で押しやすい) */
+  nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    padding: 0 8px env(safe-area-inset-bottom);
+    background: #fffefaf2;
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #dfe4d5;
+    border-bottom: 0;
+    box-shadow: 0 -6px 20px #173b2214;
+  }
+  nav button {
+    padding: 0;
+    min-height: 64px;
+    font-size: 14px;
+  }
+  nav button.active:after {
+    top: -1px;
+    bottom: auto;
+  }
+  #content {
+    padding: 20px 14px;
+  }
+  .flower {
+    min-height: 118px;
+    padding: 12px 4px;
+  }
+  .flower-no {
+    display: none;
+  }
+  .flower-icon {
+    font-size: 40px;
+  }
+  .flower small {
+    margin-top: 4px;
+  }
+  footer {
+    padding: 20px 0 8px;
+    justify-content: flex-end;
+  }
+  /* 名前はヘッダーにあるので、狭い画面では省く */
+  footer span {
+    display: none;
+  }
+  footer button {
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  /* ダイアログは下から出るシート型 */
+  dialog {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding: 30px 20px calc(24px + env(safe-area-inset-bottom));
+    animation: sheet-up 0.25s ease-out;
+  }
+  dialog h2 {
+    font-size: 22px;
+  }
+  .close {
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+  }
+  .reward {
+    font-size: 64px;
+  }
+  .answers button {
+    min-height: 54px;
+    font-size: 16px;
+  }
+  .primary {
+    min-height: 54px;
+  }
+  /* iOSで入力欄をタップしたときに画面が拡大されないように16px以上にする */
+  input {
+    font-size: 16px;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+/* タッチ操作の端末ではホバーで浮かせず、押したときに反応させる */
+@media (hover: none) {
+  .flower:hover {
+    transform: none;
+  }
+  .flower:active,
+  .answers button:active {
+    transform: scale(0.97);
+  }
+}
+button {
+  touch-action: manipulation;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,
