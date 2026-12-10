@@ -1,6 +1,6 @@
 // 会場のWi-Fiが途切れても遊べるように、画面に必要なファイルを端末に保存する。
 // ファイルを更新したら VERSION を上げると、古い保存分が入れ替わる。
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `tid-qr-${VERSION}`;
 const FILES = [
   '/',

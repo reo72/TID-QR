@@ -6,6 +6,9 @@ const rowsEl = document.querySelector('#rows');
 const params = new URLSearchParams(location.search);
 const limit = Math.min(200, Math.max(1, Number(params.get('limit')) || 30));
 let staffPin = null;
+// アニメーション用: 前回の順位(id → 順位)と参加者数
+let prevRanks = null;
+let prevTotal = null;
 
 const escape = (s) =>
   String(s).replace(
@@ -28,7 +31,10 @@ function row(r) {
     .join('');
   const legend = r.legend ? '<i class="got legend" title="幻の星花">❈</i>' : '';
   const hide = staffPin ? `<button class="hide" data-id="${escape(r.id)}">消す</button>` : '';
-  return `<div class="row rank-${r.rank <= 3 ? r.rank : 'n'}" role="row"><span class="rank" role="cell">${r.rank}</span><span class="name" role="cell">${escape(r.name)}${hide}</span><span class="col-flowers" role="cell">${icons}${legend}</span><span class="num" role="cell">${r.count}<small>/6</small></span><span class="time" role="cell">${time(r.timeMs)}</span></div>`;
+  // 最初の表示は上から順に出す。更新で新しく入った人・順位が上がった人は光らせる
+  const before = prevRanks?.get(r.id);
+  const motion = !prevRanks ? 'enter' : before === undefined || before > r.rank ? 'flash' : '';
+  return `<div class="row rank-${r.rank <= 3 ? r.rank : 'n'} ${motion}" style="--i:${r.rank - 1}" role="row"><span class="rank" role="cell">${r.rank}</span><span class="name" role="cell">${escape(r.name)}${hide}</span><span class="col-flowers" role="cell">${icons}${legend}</span><span class="num" role="cell">${r.count}<small>/6</small></span><span class="time" role="cell">${time(r.timeMs)}</span></div>`;
 }
 
 async function refresh() {
@@ -37,8 +43,16 @@ async function refresh() {
     if (!r.ok) throw Error();
     const data = await r.json();
     rowsEl.innerHTML = data.rows.map(row).join('');
+    prevRanks = new Map(data.rows.map((r) => [r.id, r.rank]));
     document.querySelector('#empty').hidden = data.rows.length > 0;
-    document.querySelector('#total').textContent = data.total;
+    const total = document.querySelector('#total');
+    total.textContent = data.total;
+    if (prevTotal !== null && prevTotal !== data.total) {
+      total.classList.remove('bump');
+      void total.offsetWidth;
+      total.classList.add('bump');
+    }
+    prevTotal = data.total;
     document.querySelector('#updated').textContent =
       `最終更新 ${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
   } catch {

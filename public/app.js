@@ -90,6 +90,15 @@ function tab(id, icon, label) {
   const active = page === id;
   return `<button data-page="${id}" class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}><span class="nav-icon">${icon}</span><span>${label}</span></button>`;
 }
+// アニメーション用の状態
+let firstRender = true,
+  prevCount = null,
+  justFound = null,
+  lastPage = null;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 花を見つけたときに飛び散る光の粒
+const burst = (color) =>
+  `<div class="burst" aria-hidden="true" style="--c:${color}">${Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30}deg;--d:${70 + (i % 3) * 22}px"></i>`).join('')}</div>`;
 function render() {
   app.innerHTML = `<header><a class="brand" href="/${demo ? '?mode=demo' : ''}"><span class="seal">✧</span><span>百花星祭<small>DIGITAL EXPLORERS</small></span></a><span class="edition">2027 · 星をめぐる冒険</span><button id="help" class="quiet">遊び方 <span>?</span></button></header>${demo ? '<div class="notice">体験モード：花をタップして遊べます。探索の記録とは別に保存されます。</div>' : ''}${storageFailed ? '<div class="notice">記録を保存できません。ブラウザーの保存設定を確認してください。</div>' : ''}<main><section class="heading"><div><p class="eyebrow">THE STARFLOWER QUEST</p><h1>星の花を<span>さがして。</span></h1><p>アステルとピリカと、きみだけの冒険へ。</p></div><div class="chapter">✦<span>キャンパスに咲く<br>6つの小さな奇跡</span></div></section><div class="layout"><aside class="hero"><img src="/assets/aster.png" alt="星の花を探す探検隊長アステルの紹介"><div class="hero-caption"><span>YOUR ADVENTURE PARTNER</span><h2>「きっと、この先に<br>何かあるよ！」</h2></div></aside><section class="workspace"><nav aria-label="ゲームメニュー">${tab('adventure', '✧', '冒険')}${tab('collection', '❋', '花の図鑑')}<button id="scan" class="scan-button" aria-label="QRコードをカメラで読み取る"><span class="scan-circle">${cameraIcon}</span><span>読み取る</span></button>${tab('hints', '⌖', 'ヒント')}<button class="nav-help"><span class="nav-icon">?</span><span>遊び方</span></button></nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><a href="/ranking">ランキング</a><button id="setup">スタッフ用</button>${demo ? '<button id="reset">記録をリセット</button>' : player ? '<button id="reset">ログアウト</button>' : ''}</footer></main>`;
   document.querySelector('#help').onclick = help;
@@ -105,9 +114,16 @@ function render() {
       }),
   );
   content();
+  if (firstRender && !reduceMotion) {
+    app.classList.add('entering');
+    setTimeout(() => app.classList.remove('entering'), 1800);
+  }
+  firstRender = false;
 }
 function content() {
   const el = document.querySelector('#content');
+  el.classList.toggle('switching', lastPage !== null && lastPage !== page);
+  lastPage = page;
   if (!state.started) {
     el.innerHTML = `<div class="intro"><p class="eyebrow">ようこそ、デジタル探検隊へ</p><h2>きみの発見が、<br>星の花を咲かせる。</h2><p>キャンパスに散らばった6つの星の花。<br>QRコードを見つけて、小さな謎を解こう。</p><div class="steps"><span><b>01</b> 探す</span><span><b>02</b> 読み取る</span><span><b>03</b> 花を集める</span></div>${demo ? '<button class="primary" id="start">✦ 冒険をはじめる</button>' : signupForm()}<p class="micro">所要時間 約15〜30分 · 保護者と一緒に参加できます</p>${!demo ? '<a class="demo-link" href="/?mode=demo">まずは体験モードで遊ぶ</a>' : ''}<div class="safety">⌖ 歩くときは画面を閉じよう。<br>QRコードは安全な場所で立ち止まって読み取ってね。</div></div>`;
     document.querySelector('#start')?.addEventListener('click', () => {
@@ -136,10 +152,19 @@ function content() {
       }),
   );
   el.querySelector('#finish')?.addEventListener('click', finish);
+  const now = count();
+  const bar = el.querySelector('.progress i');
+  if (prevCount !== null && prevCount !== now && !reduceMotion) {
+    bar.style.width = `${(prevCount / 6) * 100}%`;
+    requestAnimationFrame(() => requestAnimationFrame(() => (bar.style.width = `${(now / 6) * 100}%`)));
+    el.querySelector('.count').classList.add('bump');
+  }
+  prevCount = now;
+  if (justFound) setTimeout(() => (justFound = null), 1600);
 }
 function card(f, i) {
   const got = state.collected.includes(f.id);
-  return `<button class="flower ${got ? 'found' : ''}" data-flower="${f.id}" style="--flower:${f.color}"><span class="flower-no">STARFLOWER ${String(i + 1).padStart(2, '0')}</span><span class="flower-icon">${got || demo ? f.icon : '✧'}</span><b>${f.name}</b><small>${got ? '✓ 発見ずみ' : page === 'hints' ? 'ヒントを見る' : demo ? '挑戦する' : 'まだだよ'}</small></button>`;
+  return `<button class="flower ${got ? 'found' : ''} ${justFound === f.id ? 'just-found' : ''}" data-flower="${f.id}" style="--flower:${f.color};--i:${i}"><span class="flower-no">STARFLOWER ${String(i + 1).padStart(2, '0')}</span><span class="flower-icon">${got || demo ? f.icon : '✧'}</span><b>${f.name}</b><small>${got ? '✓ 発見ずみ' : page === 'hints' ? 'ヒントを見る' : demo ? '挑戦する' : 'まだだよ'}</small></button>`;
 }
 function signupForm() {
   return `<form id="signup" class="signup" novalidate>${notice ? `<p class="signup-notice">${escape(notice)}</p>` : ''}<label for="name">ユーザー名(ニックネーム)</label><input id="name" name="name" maxlength="12" autocomplete="nickname" required placeholder="例: ほしのはな"><label for="birthday">誕生日</label><input id="birthday" name="birthday" type="date" min="1900-01-01" required><p class="micro">名前はランキングに表示されます。本名ではなくニックネームにしてね。誕生日は合言葉として使い、表示されません。</p><button class="primary">✦ 冒険をはじめる</button><p id="signup-error" class="signup-error" role="status"></p></form>`;
@@ -179,6 +204,11 @@ async function signup(e) {
   else if (r.data.resumed)
     dialog(`<h2>おかえり、${escape(player.name)} さん！</h2><p>前の続きから遊べるよ。</p>`);
 }
+function shake(el) {
+  el.classList.remove('shake');
+  void el.offsetWidth; // 同じボタンを続けて押しても、もう一度ゆれるように
+  el.classList.add('shake');
+}
 function hint(f) {
   dialog(
     `<p class="eyebrow">PIRIKA’S HINT</p><h2>${f.name}のヒント</h2><p>${f.hint}</p><p class="micro">会場の正式な設置場所はスタッフに確認してね。立入禁止の場所には入らないでね。</p>`,
@@ -204,6 +234,7 @@ function challenge(f) {
         if (demo) {
           if (Number(b.dataset.answer) !== f.correct) {
             feedback.textContent = 'おしい！ もう一度考えてみよう。';
+            shake(b);
             return;
           }
           state = collect(state, f.id);
@@ -222,23 +253,29 @@ function challenge(f) {
           }
           if (!r.data.correct) {
             feedback.textContent = 'おしい！ もう一度考えてみよう。';
+            shake(b);
             return;
           }
           setPlayer(r.data.player);
         }
+        justFound = f.id;
         render();
         dialog(
-          `<div class="reward sparkle" style="color:${f.color}">${f.icon}</div><p class="eyebrow">STARFLOWER DISCOVERED!</p><h2>${f.name}を見つけた！</h2><p>${complete(state) ? '6つの花がそろったよ。受付へ戻ろう！' : 'きみの冒険に、またひとつ花が咲いた。'}</p><button class="primary" id="continue">${complete(state) ? '認定証を見る' : '冒険をつづける'}</button>`,
+          `<div class="reward-wrap">${burst(f.color)}<div class="reward sparkle" style="color:${f.color}">${f.icon}</div></div><p class="eyebrow">STARFLOWER DISCOVERED!</p><h2>${f.name}を見つけた！</h2><p>${complete(state) ? '6つの花がそろったよ。受付へ戻ろう！' : 'きみの冒険に、またひとつ花が咲いた。'}</p><button class="primary" id="continue">${complete(state) ? '認定証を見る' : '冒険をつづける'}</button>`,
         );
         modal.querySelector('#continue').onclick = () => (complete(state) ? finish() : modal.close());
       }),
   );
 }
-// アプリ内カメラでQRを読み取る。読めたら、その花のクイズを開く。
+// QRを枠の中に入れたまま、この時間かざし続けると読み取り完了になる
+const HOLD_MS = 2000;
+// 手ぶれで一瞬読めなくなっても、この時間内ならかざし続けている扱いにする
+const LOST_MS = 600;
+// アプリ内カメラでQRを読み取る。一定時間かざし続けたら、その花のクイズを開く。
 // 対応ブラウザーでは標準の BarcodeDetector を、それ以外(iPhoneなど)では jsQR を使う。
 async function scan() {
   dialog(
-    '<p class="eyebrow">QR SCAN</p><h2>QRコードを読み取る</h2><div class="scanner"><video id="scan-video" playsinline muted></video><span class="scan-frame" aria-hidden="true"></span></div><p id="scan-status" class="scan-status" role="status">カメラを準備しています…</p>',
+    '<p class="eyebrow">QR SCAN</p><h2>QRコードを読み取る</h2><div class="scanner"><video id="scan-video" playsinline muted></video><span class="scan-frame" aria-hidden="true"></span><span class="scan-line" aria-hidden="true"></span></div><div class="scan-hold" aria-hidden="true"><i></i></div><p id="scan-status" class="scan-status" role="status">カメラを準備しています…</p>',
   );
   const status = document.querySelector('#scan-status');
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -284,6 +321,16 @@ async function scan() {
     status.textContent = '読み取りの準備に失敗しました。通信状態を確認して、もう一度ためしてね。';
     return;
   }
+  const scanner = document.querySelector('.scanner');
+  const bar = document.querySelector('.scan-hold i');
+  let holdCode = null,
+    holdStart = 0,
+    lastSeen = 0;
+  const resetHold = () => {
+    holdCode = null;
+    scanner.classList.remove('locked');
+    bar.style.width = '0%';
+  };
   const tick = async () => {
     if (!active) return;
     let text = null;
@@ -293,11 +340,29 @@ async function scan() {
       // 読めないフレームは飛ばす
     }
     if (!active) return;
-    if (text) {
-      const f = findByQrText(text);
-      if (f) {
+    const now = performance.now();
+    const f = text ? findByQrText(text) : undefined;
+    if (f) {
+      if (holdCode !== f.code) {
+        // 新しいQRをとらえた。ここから時間を数える
+        holdCode = f.code;
+        holdStart = now;
+        scanner.classList.add('locked');
+        if (navigator.vibrate) navigator.vibrate(20);
+      }
+      lastSeen = now;
+      const progress = Math.min(1, (now - holdStart) / HOLD_MS);
+      bar.style.width = `${progress * 100}%`;
+      status.textContent =
+        progress < 1
+          ? `星花のQRを見つけた！ そのまま動かさないでね(あと${Math.ceil((HOLD_MS - (now - holdStart)) / 1000)}秒)`
+          : '読み取れた！';
+      if (progress >= 1) {
         stop();
-        if (navigator.vibrate) navigator.vibrate(60);
+        scanner.classList.add('done');
+        if (navigator.vibrate) navigator.vibrate([40, 60, 80]);
+        await new Promise((r) => setTimeout(r, 450));
+        if (!modal.open) return;
         if (!demo && !player) {
           // 先に登録してもらい、登録が終わったらこの花のクイズを出す
           pending = f.code;
@@ -315,9 +380,14 @@ async function scan() {
         challenge(f);
         return;
       }
+    } else if (holdCode && now - lastSeen > LOST_MS) {
+      // 枠から外れたら最初からやり直し
+      resetHold();
+      status.textContent = 'QRが枠から外れたよ。もう一度、枠の中に入れてね。';
+    } else if (text && !holdCode) {
       status.textContent = 'このQRは百花星祭のQRではないみたい。会場の星花パネルのQRを読み取ってね。';
     }
-    setTimeout(tick, 180);
+    setTimeout(tick, 120);
   };
   tick();
 }
@@ -367,9 +437,9 @@ function openPending() {
 }
 function finish() {
   dialog(
-    `<p class="eyebrow">MISSION COMPLETE</p><div class="reward">✧</div><h2>デジタル探検隊<br>冒険の認定証</h2>${player ? `<p class="cert-name">${escape(player.name)} さん · ${minutes(player.timeMs)}</p>` : ''}<p>6つの星の花を見つけたきみへ。<br>すてきな発見をありがとう！</p><div class="certificate">${flowers
+    `<p class="eyebrow">MISSION COMPLETE</p><div class="reward-wrap">${burst('#c9993c')}<div class="reward sparkle">✧</div></div><h2>デジタル探検隊<br>冒険の認定証</h2>${player ? `<p class="cert-name">${escape(player.name)} さん · ${minutes(player.timeMs)}</p>` : ''}<p>6つの星の花を見つけたきみへ。<br>すてきな発見をありがとう！</p><div class="certificate">${flowers
       .slice(0, 6)
-      .map((f) => `<span style="color:${f.color}">${f.icon}</span>`)
+      .map((f, i) => `<span style="color:${f.color};--i:${i}">${f.icon}</span>`)
       .join(
         '',
       )}</div><p>${demo ? '体験モードの認定証です。景品交換には使えません。' : state.exchanged ? '景品は交換済みです。' : 'この画面を受付スタッフに見せてね。'}</p>${!demo && !state.exchanged ? '<button class="quiet" id="exchange">スタッフ用：交換済みにする</button>' : ''}<p class="micro"><a href="/ranking">ランキングを見る</a></p>`,

@@ -991,6 +991,351 @@ dialog p.scan-status {
 button {
   touch-action: manipulation;
 }
+
+/* ===== アニメーション =====
+   端末で「視差効果を減らす」を選んでいる人には、下の prefers-reduced-motion で全部止める */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(8px);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-4px) rotate(10deg);
+    filter: drop-shadow(0 0 8px var(--flower));
+  }
+}
+@keyframes bloom {
+  0% {
+    transform: scale(0.7);
+    box-shadow: 0 0 0 0 var(--flower);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 22px transparent;
+  }
+}
+@keyframes shine {
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.35);
+    color: #b48b43;
+  }
+}
+@keyframes drift {
+  to {
+    transform: scale(1.08) translate(-1.5%, -1%);
+  }
+}
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+@keyframes particle {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(0.3);
+  }
+}
+@keyframes ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes glow {
+  to {
+    box-shadow: 0 0 18px #e8c87766;
+  }
+}
+@keyframes sweep {
+  to {
+    top: 85%;
+  }
+}
+@keyframes lock-pulse {
+  to {
+    transform: scale(1.03);
+  }
+}
+
+/* 最初に開いたときだけ、見出し → キャラクター → ゲーム画面の順にふわっと出す */
+.entering .heading > div,
+.entering .chapter,
+.entering .hero,
+.entering .workspace {
+  animation: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.entering .chapter {
+  animation-delay: 0.1s;
+}
+.entering .hero {
+  animation-delay: 0.15s;
+}
+.entering .workspace {
+  animation-delay: 0.3s;
+}
+.entering .flower {
+  animation-delay: calc(0.5s + var(--i, 0) * 70ms);
+}
+/* タブを切り替えたとき */
+#content.switching > * {
+  animation: fade-up 0.35s ease-out backwards;
+}
+/* はじめる画面 */
+.intro h2,
+.intro .steps span {
+  animation: fade-up 0.6s ease-out backwards;
+}
+.intro .steps span:nth-child(1) {
+  animation-delay: 0.15s;
+}
+.intro .steps span:nth-child(2) {
+  animation-delay: 0.25s;
+}
+.intro .steps span:nth-child(3) {
+  animation-delay: 0.35s;
+}
+/* キャラクター画像はゆっくり動かす */
+.hero > img {
+  animation: drift 24s ease-in-out infinite alternate;
+}
+.seal,
+.chapter {
+  display: inline-block;
+}
+.seal {
+  animation: spin-slow 14s linear infinite;
+}
+.tip > span,
+.legend > span:first-child {
+  display: inline-block;
+  animation: spin-slow 10s linear infinite;
+}
+/* 花のカード: 順番に出てくる。見つけた花はきらきら揺れる */
+.flower {
+  animation: pop-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.25) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.flower-icon {
+  display: inline-block;
+}
+.found .flower-icon {
+  animation: twinkle 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.5s);
+}
+.flower.just-found {
+  animation: bloom 0.9s ease-out;
+}
+.legend {
+  animation: glow 2.4s ease-in-out infinite alternate;
+}
+/* 進み具合のバーに光を走らせる。数が増えたら弾ませる */
+.progress i {
+  position: relative;
+  overflow: hidden;
+}
+.progress i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #ffffff99, transparent);
+  transform: translateX(-100%);
+  animation: shine 2.8s ease-in-out infinite;
+}
+.count {
+  display: inline-block;
+}
+.count.bump {
+  animation: bump 0.6s ease-out;
+}
+/* ボタン: 押した感じと、光が走る演出 */
+.primary {
+  position: relative;
+  overflow: hidden;
+}
+.primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff33 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: shine 4s ease-in-out infinite;
+  pointer-events: none;
+}
+.primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #123d2a;
+}
+/* 下タブ: 選んだタブのアイコンが跳ねる。カメラボタンは波紋 */
+nav button.active .nav-icon {
+  display: inline-block;
+  animation: hop 0.45s ease-out;
+}
+.scan-circle {
+  position: relative;
+}
+.scan-circle::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid #204c39;
+  opacity: 0;
+  animation: ring 2.4s ease-out infinite;
+  pointer-events: none;
+}
+/* ダイアログ(スマホは下から出るシート、PCは中央にふわっと) */
+dialog[open]::backdrop {
+  animation: fade-in 0.3s ease-out;
+}
+@media (min-width: 641px) {
+  dialog[open] {
+    animation: pop-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1);
+  }
+}
+.answers button {
+  animation: fade-up 0.4s ease-out backwards;
+}
+.answers button:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.answers button:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.answers button.shake {
+  animation: shake 0.45s ease-in-out;
+  border-color: #d9a08f;
+  background: #fbece6;
+}
+/* 花を見つけたときの光の粒 */
+.reward-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.burst i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: var(--c);
+  opacity: 0;
+  animation: particle 0.9s ease-out 0.15s forwards;
+}
+.burst i:nth-child(even) {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  background: #e8c877;
+}
+.certificate span {
+  display: inline-block;
+  animation: pop-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.3) backwards;
+  animation-delay: calc(0.3s + var(--i, 0) * 120ms);
+}
+/* カメラ読み取り: 枠の中を光が往復。QRをとらえたら枠が金色になり、ゲージがたまる */
+.scan-line {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 15%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #e8c877, transparent);
+  box-shadow: 0 0 12px #e8c877;
+  animation: sweep 1.8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.scan-frame {
+  transition:
+    border-color 0.2s,
+    transform 0.3s;
+}
+.scanner.locked .scan-frame {
+  border-color: #e8c877;
+  box-shadow:
+    0 0 0 999px #0c241c99,
+    inset 0 0 24px #e8c877aa;
+  animation: lock-pulse 0.6s ease-in-out infinite alternate;
+}
+.scanner.locked .scan-line {
+  display: none;
+}
+.scanner.done .scan-frame {
+  border-color: #b5e3a1;
+  animation: none;
+  transform: scale(1.06);
+}
+.scan-hold {
+  max-width: 340px;
+  height: 10px;
+  margin: 14px auto 0;
+  border-radius: 5px;
+  background: #e3e7dc;
+  overflow: hidden;
+}
+.scan-hold i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #849b61, #e8c877);
+  transition: width 0.12s linear;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,
