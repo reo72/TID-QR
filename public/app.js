@@ -1,4 +1,4 @@
-import { flowers, fresh, complete, collect, restore, findByCode } from './game.js';
+import { flowers, fresh, complete, collect, restore, findByCode, findByQrText } from './game.js';
 const app = document.querySelector('#app'),
   modal = document.querySelector('#modal');
 const params = new URLSearchParams(location.search),
@@ -31,20 +31,17 @@ function dialog(html) {
   if (!modal.open) modal.showModal();
   modal.querySelector('.close').onclick = () => modal.close();
 }
+const cameraIcon =
+  '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+function tab(id, icon, label) {
+  const active = page === id;
+  return `<button data-page="${id}" class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}><span class="nav-icon">${icon}</span><span>${label}</span></button>`;
+}
 function render() {
-  app.innerHTML = `<header><a class="brand" href="/${demo ? '?mode=demo' : ''}"><span class="seal">✧</span><span>百花星祭<small>DIGITAL EXPLORERS</small></span></a><span class="edition">2027 · 星をめぐる冒険</span><button id="help" class="quiet">遊び方 <span>?</span></button></header>${demo ? '<div class="notice">体験モード：花をタップして遊べます。探索の記録とは別に保存されます。</div>' : ''}${storageFailed ? '<div class="notice">記録を保存できません。ブラウザーの保存設定を確認してください。</div>' : ''}<main><section class="heading"><div><p class="eyebrow">THE STARFLOWER QUEST</p><h1>星の花を<span>さがして。</span></h1><p>アステルとピリカと、きみだけの冒険へ。</p></div><div class="chapter">✦<span>キャンパスに咲く<br>6つの小さな奇跡</span></div></section><div class="layout"><aside class="hero"><img src="/assets/aster.png" alt="星の花を探す探検隊長アステルの紹介"><div class="hero-caption"><span>YOUR ADVENTURE PARTNER</span><h2>「きっと、この先に<br>何かあるよ！」</h2></div></aside><section class="workspace"><nav aria-label="ゲームメニュー">${[
-    ['adventure', '✧', '冒険'],
-    ['collection', '❋', '花の図鑑'],
-    ['hints', '⌖', 'ヒント'],
-  ]
-    .map(
-      ([id, icon, label]) =>
-        `<button data-page="${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${icon} ${label}</button>`,
-    )
-    .join(
-      '',
-    )}</nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><button id="setup">スタッフ用</button><button id="reset">記録をリセット</button></footer></main>`;
+  app.innerHTML = `<header><a class="brand" href="/${demo ? '?mode=demo' : ''}"><span class="seal">✧</span><span>百花星祭<small>DIGITAL EXPLORERS</small></span></a><span class="edition">2027 · 星をめぐる冒険</span><button id="help" class="quiet">遊び方 <span>?</span></button></header>${demo ? '<div class="notice">体験モード：花をタップして遊べます。探索の記録とは別に保存されます。</div>' : ''}${storageFailed ? '<div class="notice">記録を保存できません。ブラウザーの保存設定を確認してください。</div>' : ''}<main><section class="heading"><div><p class="eyebrow">THE STARFLOWER QUEST</p><h1>星の花を<span>さがして。</span></h1><p>アステルとピリカと、きみだけの冒険へ。</p></div><div class="chapter">✦<span>キャンパスに咲く<br>6つの小さな奇跡</span></div></section><div class="layout"><aside class="hero"><img src="/assets/aster.png" alt="星の花を探す探検隊長アステルの紹介"><div class="hero-caption"><span>YOUR ADVENTURE PARTNER</span><h2>「きっと、この先に<br>何かあるよ！」</h2></div></aside><section class="workspace"><nav aria-label="ゲームメニュー">${tab('adventure', '✧', '冒険')}${tab('collection', '❋', '花の図鑑')}<button id="scan" class="scan-button" aria-label="QRコードをカメラで読み取る"><span class="scan-circle">${cameraIcon}</span><span>読み取る</span></button>${tab('hints', '⌖', 'ヒント')}<button class="nav-help"><span class="nav-icon">?</span><span>遊び方</span></button></nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><button id="setup">スタッフ用</button><button id="reset">記録をリセット</button></footer></main>`;
   document.querySelector('#help').onclick = help;
+  document.querySelector('.nav-help').onclick = help;
+  document.querySelector('#scan').onclick = scan;
   document.querySelector('#setup').onclick = () => requirePin(setup);
   document.querySelector('#reset').onclick = reset;
   document.querySelectorAll('[data-page]').forEach(
@@ -68,7 +65,7 @@ function content() {
     };
     return;
   }
-  el.innerHTML = `<div class="progress-heading"><div><p class="eyebrow">${page === 'hints' ? 'PIRIKA’S GUIDE' : page === 'collection' ? 'YOUR COLLECTION' : 'YOUR ADVENTURE'}</p><h2>${page === 'hints' ? 'ピリカの道しるべ' : page === 'collection' ? '星の花の図鑑' : complete(state) ? '6つの花が、そろった！' : '星の花を集めよう'}</h2></div><div class="count">${count()}<small> / 6</small></div></div><div class="progress" role="progressbar" aria-label="星の花の収集" aria-valuenow="${count()}" aria-valuemin="0" aria-valuemax="6"><i style="width:${(count() / 6) * 100}%"></i></div>${page === 'hints' ? '<p class="description">ぴぴっ！ こっちだよ！<br>探す場所に迷ったら、スタッフにも聞いてね。</p>' : '<p class="description">' + (demo ? '花をタップして、ミニゲームに挑戦しよう。' : '会場のQRコードをスマートフォンのカメラで読み取ろう。') + '</p>'}<div class="flower-grid">${flowers
+  el.innerHTML = `<div class="progress-heading"><div><p class="eyebrow">${page === 'hints' ? 'PIRIKA’S GUIDE' : page === 'collection' ? 'YOUR COLLECTION' : 'YOUR ADVENTURE'}</p><h2>${page === 'hints' ? 'ピリカの道しるべ' : page === 'collection' ? '星の花の図鑑' : complete(state) ? '6つの花が、そろった！' : '星の花を集めよう'}</h2></div><div class="count">${count()}<small> / 6</small></div></div><div class="progress" role="progressbar" aria-label="星の花の収集" aria-valuenow="${count()}" aria-valuemin="0" aria-valuemax="6"><i style="width:${(count() / 6) * 100}%"></i></div>${page === 'hints' ? '<p class="description">ぴぴっ！ こっちだよ！<br>探す場所に迷ったら、スタッフにも聞いてね。</p>' : '<p class="description">' + (demo ? '花をタップして、ミニゲームに挑戦しよう。' : '会場のQRコードを「読み取る」ボタンで読み取ろう。') + '</p>'}<div class="flower-grid">${flowers
     .slice(0, 6)
     .map((f, i) => card(f, i))
     .join(
@@ -124,6 +121,120 @@ function challenge(f) {
         modal.querySelector('#continue').onclick = () => (complete(state) ? finish() : modal.close());
       }),
   );
+}
+// アプリ内カメラでQRを読み取る。読めたら、その花のクイズを開く。
+// 対応ブラウザーでは標準の BarcodeDetector を、それ以外(iPhoneなど)では jsQR を使う。
+async function scan() {
+  dialog(
+    '<p class="eyebrow">QR SCAN</p><h2>QRコードを読み取る</h2><div class="scanner"><video id="scan-video" playsinline muted></video><span class="scan-frame" aria-hidden="true"></span></div><p id="scan-status" class="scan-status" role="status">カメラを準備しています…</p>',
+  );
+  const status = document.querySelector('#scan-status');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    status.textContent = 'この端末ではカメラを使えません。スマートフォンのカメラアプリでQRを読み取ってね。';
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false,
+    });
+  } catch {
+    status.textContent =
+      'カメラを使えませんでした。ブラウザーでカメラを許可するか、スマートフォンのカメラアプリでQRを読み取ってね。';
+    return;
+  }
+  const video = document.querySelector('#scan-video');
+  // 許可を待つ間に画面が閉じられていたら、すぐにカメラを止める
+  if (!modal.open || !video) {
+    stream.getTracks().forEach((t) => t.stop());
+    return;
+  }
+  let active = true;
+  const stop = () => {
+    active = false;
+    stream.getTracks().forEach((t) => t.stop());
+    modal.removeEventListener('close', stop);
+  };
+  modal.addEventListener('close', stop);
+  video.srcObject = stream;
+  try {
+    await video.play();
+  } catch {
+    // 自動再生が止められても、フレームは読めることが多いので続ける
+  }
+  status.textContent = 'QRコードを枠の中に入れてね。';
+  let decode;
+  try {
+    decode = await qrDecoder();
+  } catch {
+    stop();
+    status.textContent = '読み取りの準備に失敗しました。通信状態を確認して、もう一度ためしてね。';
+    return;
+  }
+  const tick = async () => {
+    if (!active) return;
+    let text = null;
+    try {
+      text = await decode(video);
+    } catch {
+      // 読めないフレームは飛ばす
+    }
+    if (!active) return;
+    if (text) {
+      const f = findByQrText(text);
+      if (f) {
+        stop();
+        if (navigator.vibrate) navigator.vibrate(60);
+        if (!state.started) {
+          state.started = true;
+          save();
+          render();
+        }
+        challenge(f);
+        return;
+      }
+      status.textContent = 'このQRは百花星祭のQRではないみたい。会場の星花パネルのQRを読み取ってね。';
+    }
+    setTimeout(tick, 180);
+  };
+  tick();
+}
+let decoderPromise;
+function qrDecoder() {
+  decoderPromise ??= (async () => {
+    if ('BarcodeDetector' in window) {
+      try {
+        if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code')) {
+          const detector = new BarcodeDetector({ formats: ['qr_code'] });
+          return async (video) =>
+            video.videoWidth ? ((await detector.detect(video))[0]?.rawValue ?? null) : null;
+        }
+      } catch {
+        // 使えなければ jsQR に切り替える
+      }
+    }
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/vendor/jsQR.js';
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    return async (video) => {
+      if (!video.videoWidth) return null;
+      const scale = Math.min(1, 640 / video.videoWidth);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      return window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
+    };
+  })();
+  decoderPromise.catch(() => (decoderPromise = undefined));
+  return decoderPromise;
 }
 function openPending() {
   if (!pending || !state.started) return;
@@ -182,7 +293,7 @@ function requirePin(next) {
 }
 function help() {
   dialog(
-    '<p class="eyebrow">HOW TO PLAY</p><h2>冒険のしおり</h2><ol><li>「冒険をはじめる」を押そう。</li><li>会場の星花パネルを探そう。</li><li>スマートフォンのカメラでQRを読み取り、謎に答えよう。</li><li>6つ集まったら受付へ戻ろう！</li></ol><p>毎回、同じ端末・同じブラウザーで開いてね。記録はこのブラウザーに保存されます。</p><div class="safety">歩きスマホは禁止。小さなお子さんは保護者と一緒に。困ったらスタッフに声をかけよう。</div>',
+    '<p class="eyebrow">HOW TO PLAY</p><h2>冒険のしおり</h2><ol><li>「冒険をはじめる」を押そう。</li><li>会場の星花パネルを探そう。</li><li>下の「読み取る」ボタン(またはスマートフォンのカメラ)でQRを読み取り、謎に答えよう。</li><li>6つ集まったら受付へ戻ろう！</li></ol><p>毎回、同じ端末・同じブラウザーで開いてね。記録はこのブラウザーに保存されます。</p><div class="safety">歩きスマホは禁止。小さなお子さんは保護者と一緒に。困ったらスタッフに声をかけよう。</div>',
   );
 }
 function reset() {

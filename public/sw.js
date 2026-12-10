@@ -1,8 +1,16 @@
 // 会場のWi-Fiが途切れても遊べるように、画面に必要なファイルを端末に保存する。
 // ファイルを更新したら VERSION を上げると、古い保存分が入れ替わる。
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `tid-qr-${VERSION}`;
-const FILES = ['/', '/style.css', '/app.js', '/game.js', '/assets/aster.png', '/assets/pirika.png'];
+const FILES = [
+  '/',
+  '/style.css',
+  '/app.js',
+  '/game.js',
+  '/assets/aster.png',
+  '/assets/pirika.png',
+  '/vendor/jsQR.js',
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));

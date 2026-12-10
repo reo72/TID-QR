@@ -36,6 +36,7 @@ npm run dev
 - フッターの「スタッフ用」からPINを入れて、7種類のQRパネルを生成・印刷
 - 「交換済みにする」はスタッフ用PINが必要。PINはサーバー側で確認し、5回失敗すると1分間止まる
 - 記録をリセットしても交換済みの記録は残る
+- スマホでは下のタブの真ん中に「読み取る」ボタン。アプリ内カメラでQRを読み、その花のクイズを開く(対応ブラウザーは標準の BarcodeDetector、iPhoneなどは同梱の jsQR を使用)。スマホ標準のカメラで読み取っても今までどおり遊べる
 - Service Workerで画面を端末に保存し、一度開けば通信が切れても遊べる（`public/sw.js` の `VERSION` を上げると更新）
 - `/api/qr` は祭のQR用URLしか受け付けず、QRをSVGで返す。CSPなどのセキュリティヘッダーを付与
 
@@ -62,6 +63,7 @@ npm run dev
   - `game.js`: 花・クイズ・QRコード・進捗判定
   - `style.css`: レスポンシブ表示と印刷
   - `sw.js`: オフライン用の Service Worker
+  - `vendor/jsQR.js`: QR読み取りライブラリ jsQR 1.4.0(Apache-2.0)。`npm run vendor` で作り直せる
   - `_headers`: Cloudflare で付けるヘッダー
   - `assets/`: 提供されたキャラクター紹介画像
 - `api.mjs`: `/api/qr`(QR生成)と `/api/staff`(PIN確認)。Worker と Node で共通

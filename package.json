@@ -13,12 +13,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dev:cf": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "vendor": "esbuild node_modules/jsqr/dist/jsQR.js --minify --legal-comments=none --banner:js=\"/*! jsQR 1.4.0 | Apache-2.0 | https://github.com/cozmo/jsQR */\" --outfile=public/vendor/jsQR.js"
   },
   "dependencies": {
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "jsqr": "^1.4.0",
     "prettier": "^3.10.2",
     "wrangler": "^4.172.1"
   }

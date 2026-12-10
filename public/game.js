@@ -80,6 +80,17 @@ export const flowers = [
 // QRに入れる値。花の名前から推測されないようにランダムな文字列にしている。
 // 変更すると印刷済みのQRは使えなくなる。
 export const findByCode = (code) => flowers.find((f) => f.code === code);
+// カメラで読んだQRの中身(…/?treasure=<code> のURL)から花を探す。
+// 配信元が違うURL(会場のLAN用に印刷したQRなど)でも、コードが正しければ受け付ける。
+export function findByQrText(text) {
+  try {
+    const u = new URL(String(text).trim());
+    if (!['http:', 'https:'].includes(u.protocol)) return undefined;
+    return findByCode(u.searchParams.get('treasure'));
+  } catch {
+    return undefined;
+  }
+}
 export const fresh = () => ({ started: false, collected: [], exchanged: false });
 export const complete = (s) => flowers.slice(0, 6).every((f) => s.collected.includes(f.id));
 export function collect(s, id) {

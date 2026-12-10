@@ -827,6 +827,100 @@ label {
     font-size: 16px;
   }
 }
+/* タブの中身(アイコン+文字) */
+nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+/* カメラ読み取りボタンと「遊び方」タブはスマホの下タブだけで表示する */
+.scan-button,
+.nav-help {
+  display: none;
+}
+/* カメラ読み取り画面 */
+.scanner {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1;
+  margin: 8px auto 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0c241c;
+}
+.scanner video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scan-frame {
+  position: absolute;
+  inset: 15%;
+  border: 3px solid #fffbed;
+  border-radius: 16px;
+  box-shadow: 0 0 0 999px #0c241c66;
+  pointer-events: none;
+}
+dialog p.scan-status {
+  text-align: center;
+  font-size: 14px;
+  min-height: 3.8em;
+}
+@media (max-width: 640px) {
+  header #help {
+    display: none;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 0 4px env(safe-area-inset-bottom);
+  }
+  nav button,
+  .nav-help {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    min-height: 62px;
+    border: 0;
+    background: none;
+    color: #7b8576;
+  }
+  .nav-help {
+    display: flex;
+  }
+  .nav-icon {
+    font-size: 17px;
+    line-height: 1;
+  }
+  nav button.active:after {
+    left: 25%;
+    right: 25%;
+  }
+  /* 真ん中の丸いカメラボタン(バーから少し浮かせる) */
+  .scan-button {
+    display: flex;
+    color: #204c39;
+    font-weight: 700;
+  }
+  .scan-circle {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    margin-top: -26px;
+    border-radius: 50%;
+    background: #204c39;
+    color: #fffbed;
+    border: 4px solid #fffefa;
+    box-shadow: 0 4px 14px #123d2a55;
+  }
+  .scan-button:active .scan-circle {
+    transform: scale(0.94);
+  }
+}
 @keyframes sheet-up {
   from {
     transform: translateY(40px);

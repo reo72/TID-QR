@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, collect, complete, restore, flowers, findByCode } from './public/game.js';
+import { fresh, collect, complete, restore, flowers, findByCode, findByQrText } from './public/game.js';
 test('通常6種でクリアし幻の花は必須でない', () => {
   let s = fresh();
   for (const f of flowers.slice(0, 5)) s = collect(s, f.id);
@@ -34,4 +34,13 @@ test('QRのコードは推測しにくく重複しない', () => {
   }
   assert.equal(findByCode('fire'), undefined);
   assert.equal(findByCode(null), undefined);
+});
+test('カメラで読んだQRの中身から花を探す', () => {
+  const f = flowers[1];
+  assert.equal(findByQrText(`https://tid-qr.example.dev/?treasure=${f.code}`), f);
+  assert.equal(findByQrText(`  http://192.168.0.2:5173/?treasure=${f.code}\n`), f);
+  assert.equal(findByQrText('https://tid-qr.example.dev/?treasure=water'), undefined);
+  assert.equal(findByQrText(f.code), undefined);
+  assert.equal(findByQrText(`javascript:alert(1)//?treasure=${f.code}`), undefined);
+  assert.equal(findByQrText(''), undefined);
 });
