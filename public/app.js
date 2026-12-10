@@ -73,7 +73,7 @@ function content() {
     .map((f, i) => card(f, i))
     .join(
       '',
-    )}</div><button class="legend" data-flower="legend"><span>❈</span><div><b>${state.collected.includes('legend') ? '幻の星花を発見！' : 'もうひとつの、小さなひみつ'}</b><small>冒険を続けるきみに。幻の星花を探そう。</small></div><span>✧</span></button>${complete(state) ? `<button class="primary" id="finish">✦ 冒険の認定証を見る</button>` : !demo ? '<button class="primary" id="enter">⌗ QRのURLを入力する</button>' : ''}<div class="tip"><span>✧</span><p><b>ピリカのひとこと</b><br>急がなくてもだいじょうぶ。きみのペースで探そう！</p></div>`;
+    )}</div><button class="legend" data-flower="legend"><span>❈</span><div><b>${state.collected.includes('legend') ? '幻の星花を発見！' : 'もうひとつの、小さなひみつ'}</b><small>冒険を続けるきみに。幻の星花を探そう。</small></div><span>✧</span></button>${complete(state) ? `<button class="primary" id="finish">✦ 冒険の認定証を見る</button>` : ''}<div class="tip"><span>✧</span><p><b>ピリカのひとこと</b><br>急がなくてもだいじょうぶ。きみのペースで探そう！</p></div>`;
   el.querySelectorAll('[data-flower]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -85,7 +85,6 @@ function content() {
       }),
   );
   el.querySelector('#finish')?.addEventListener('click', finish);
-  el.querySelector('#enter')?.addEventListener('click', enter);
 }
 function card(f, i) {
   const got = state.collected.includes(f.id);
@@ -133,22 +132,6 @@ function openPending() {
   history.replaceState(null, '', demo ? '/?mode=demo' : '/');
   if (f) challenge(f);
   else dialog('<h2>このQRは見つからないよ</h2><p>百花星祭のQRコードか、スタッフに確認してね。</p>');
-}
-function enter() {
-  dialog(
-    '<h2>QRのURLを入力</h2><p>カメラで開けないときは、読み取ったURLを貼り付けてね。</p><form id="url-form"><label for="qr-url">読み取ったURL</label><input id="qr-url" type="url" required placeholder="https://…/?treasure=…"><button class="primary">花を確かめる</button><p id="url-error" role="status"></p></form>',
-  );
-  modal.querySelector('form').onsubmit = (e) => {
-    e.preventDefault();
-    try {
-      const u = new URL(document.querySelector('#qr-url').value);
-      const f = findByCode(u.searchParams.get('treasure'));
-      if (u.origin !== location.origin || !f) throw Error();
-      challenge(f);
-    } catch {
-      document.querySelector('#url-error').textContent = 'この会場のQRのURLを入力してください。';
-    }
-  };
 }
 function finish() {
   dialog(
