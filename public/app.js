@@ -32,7 +32,7 @@ function dialog(html) {
   modal.querySelector('.close').onclick = () => modal.close();
 }
 function render() {
-  app.innerHTML = `<header><a class="brand" href="/${demo ? '?mode=demo' : ''}"><span class="seal">✧</span><span>百花星祭<small>DIGITAL EXPLORERS</small></span></a><span class="edition">2027 · 星をめぐる冒険</span><button id="help" class="quiet">遊び方 <span>?</span></button></header>${demo ? '<div class="notice">体験モード：花をタップして遊べます。探索の記録とは別に保存されます。</div>' : ''}${storageFailed ? '<div class="notice">記録を保存できません。ブラウザーの保存設定を確認してください。</div>' : ''}<main><section class="heading"><div><p class="eyebrow">THE STARFLOWER QUEST</p><h1>星の花を<span>さがして。</span></h1><p>アステルとピリカと、きみだけの冒険へ。</p></div><div class="chapter">✦<span>キャンパスに咲く<br>6つの小さな奇跡</span></div></section><div class="layout"><aside class="hero"><img src="/assets/aster.png" alt="星の花を探す探検隊長アステルの紹介"><div class="hero-caption"><span>YOUR ADVENTURE PARTNER</span><h2>「きっと、この先に<br>何かあるよ！」</h2><button id="character" class="glass">ふたりの探検ノート</button></div></aside><section class="workspace"><nav aria-label="ゲームメニュー">${[
+  app.innerHTML = `<header><a class="brand" href="/${demo ? '?mode=demo' : ''}"><span class="seal">✧</span><span>百花星祭<small>DIGITAL EXPLORERS</small></span></a><span class="edition">2027 · 星をめぐる冒険</span><button id="help" class="quiet">遊び方 <span>?</span></button></header>${demo ? '<div class="notice">体験モード：花をタップして遊べます。探索の記録とは別に保存されます。</div>' : ''}${storageFailed ? '<div class="notice">記録を保存できません。ブラウザーの保存設定を確認してください。</div>' : ''}<main><section class="heading"><div><p class="eyebrow">THE STARFLOWER QUEST</p><h1>星の花を<span>さがして。</span></h1><p>アステルとピリカと、きみだけの冒険へ。</p></div><div class="chapter">✦<span>キャンパスに咲く<br>6つの小さな奇跡</span></div></section><div class="layout"><aside class="hero"><img src="/assets/aster.png" alt="星の花を探す探検隊長アステルの紹介"><div class="hero-caption"><span>YOUR ADVENTURE PARTNER</span><h2>「きっと、この先に<br>何かあるよ！」</h2></div></aside><section class="workspace"><nav aria-label="ゲームメニュー">${[
     ['adventure', '✧', '冒険'],
     ['collection', '❋', '花の図鑑'],
     ['hints', '⌖', 'ヒント'],
@@ -45,7 +45,6 @@ function render() {
       '',
     )}</nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><button id="setup">スタッフ用</button><button id="reset">記録をリセット</button></footer></main>`;
   document.querySelector('#help').onclick = help;
-  document.querySelector('#character').onclick = characters;
   document.querySelector('#setup').onclick = () => requirePin(setup);
   document.querySelector('#reset').onclick = reset;
   document.querySelectorAll('[data-page]').forEach(
@@ -201,11 +200,6 @@ function requirePin(next) {
 function help() {
   dialog(
     '<p class="eyebrow">HOW TO PLAY</p><h2>冒険のしおり</h2><ol><li>「冒険をはじめる」を押そう。</li><li>会場の星花パネルを探そう。</li><li>スマートフォンのカメラでQRを読み取り、謎に答えよう。</li><li>6つ集まったら受付へ戻ろう！</li></ol><p>毎回、同じ端末・同じブラウザーで開いてね。記録はこのブラウザーに保存されます。</p><div class="safety">歩きスマホは禁止。小さなお子さんは保護者と一緒に。困ったらスタッフに声をかけよう。</div>',
-  );
-}
-function characters() {
-  dialog(
-    '<h2>ふたりの探検ノート</h2><div class="character-sheets"><img src="/assets/aster.png" alt="アステルのプロフィール"><img src="/assets/pirika.png" alt="ピリカのプロフィール"></div>',
   );
 }
 function reset() {
