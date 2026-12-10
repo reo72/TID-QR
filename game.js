@@ -1,6 +1,7 @@
 export const flowers = [
   {
     id: 'fire',
+    code: '-5L8VkcF',
     name: '炎の星花',
     icon: '✹',
     color: '#de784d',
@@ -11,6 +12,7 @@ export const flowers = [
   },
   {
     id: 'water',
+    code: 'xK7ZjoA7',
     name: '水の星花',
     icon: '❋',
     color: '#4b9fc7',
@@ -21,6 +23,7 @@ export const flowers = [
   },
   {
     id: 'forest',
+    code: '3GIPMo56',
     name: '森の星花',
     icon: '✿',
     color: '#72a465',
@@ -31,6 +34,7 @@ export const flowers = [
   },
   {
     id: 'thunder',
+    code: '0yNtg8cd',
     name: '雷の星花',
     icon: '✷',
     color: '#d6aa35',
@@ -41,6 +45,7 @@ export const flowers = [
   },
   {
     id: 'star',
+    code: 'SvWZHa1f',
     name: '星の星花',
     icon: '✦',
     color: '#9581c6',
@@ -51,6 +56,7 @@ export const flowers = [
   },
   {
     id: 'rainbow',
+    code: 'FHFZ8x6u',
     name: '虹の星花',
     icon: '❃',
     color: '#ce82a5',
@@ -61,6 +67,7 @@ export const flowers = [
   },
   {
     id: 'legend',
+    code: '2I21s7pd',
     name: '幻の星花',
     icon: '❈',
     color: '#c9993c',
@@ -70,6 +77,9 @@ export const flowers = [
     correct: 0,
   },
 ];
+// QRに入れる値。花の名前から推測されないようにランダムな文字列にしている。
+// 変更すると印刷済みのQRは使えなくなる。
+export const findByCode = (code) => flowers.find((f) => f.code === code);
 export const fresh = () => ({ started: false, collected: [], exchanged: false });
 export const complete = (s) => flowers.slice(0, 6).every((f) => s.collected.includes(f.id));
 export function collect(s, id) {

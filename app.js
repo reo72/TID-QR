@@ -1,4 +1,4 @@
-import { flowers, fresh, complete, collect, restore } from './game.js';
+import { flowers, fresh, complete, collect, restore, findByCode } from './game.js';
 const app = document.querySelector('#app'),
   modal = document.querySelector('#modal');
 const params = new URLSearchParams(location.search),
@@ -43,10 +43,10 @@ function render() {
     )
     .join(
       '',
-    )}</nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><button id="setup">QR設置・印刷</button><button id="reset">記録をリセット</button></footer></main>`;
+    )}</nav><div id="content"></div></section></div><footer><span>✧ 百花星祭 · デジタル探検隊</span><button id="setup">スタッフ用</button><button id="reset">記録をリセット</button></footer></main>`;
   document.querySelector('#help').onclick = help;
   document.querySelector('#character').onclick = characters;
-  document.querySelector('#setup').onclick = setup;
+  document.querySelector('#setup').onclick = () => requirePin(setup);
   document.querySelector('#reset').onclick = reset;
   document.querySelectorAll('[data-page]').forEach(
     (b) =>
@@ -129,7 +129,7 @@ function challenge(f) {
 }
 function openPending() {
   if (!pending || !state.started) return;
-  const f = flowers.find((f) => f.id === pending);
+  const f = findByCode(pending);
   pending = null;
   history.replaceState(null, '', demo ? '/?mode=demo' : '/');
   if (f) challenge(f);
@@ -137,13 +137,13 @@ function openPending() {
 }
 function enter() {
   dialog(
-    '<h2>QRのURLを入力</h2><p>カメラで開けないときは、読み取ったURLを貼り付けてね。</p><form id="url-form"><label for="qr-url">読み取ったURL</label><input id="qr-url" type="url" required placeholder="https://…/?treasure=fire"><button class="primary">花を確かめる</button><p id="url-error" role="status"></p></form>',
+    '<h2>QRのURLを入力</h2><p>カメラで開けないときは、読み取ったURLを貼り付けてね。</p><form id="url-form"><label for="qr-url">読み取ったURL</label><input id="qr-url" type="url" required placeholder="https://…/?treasure=…"><button class="primary">花を確かめる</button><p id="url-error" role="status"></p></form>',
   );
   modal.querySelector('form').onsubmit = (e) => {
     e.preventDefault();
     try {
       const u = new URL(document.querySelector('#qr-url').value);
-      const f = flowers.find((f) => f.id === u.searchParams.get('treasure'));
+      const f = findByCode(u.searchParams.get('treasure'));
       if (u.origin !== location.origin || !f) throw Error();
       challenge(f);
     } catch {
@@ -160,16 +160,43 @@ function finish() {
         '',
       )}</div><p>${demo ? '体験モードの認定証です。景品交換には使えません。' : state.exchanged ? 'この端末では交換済みとして記録されています。' : 'この画面を受付スタッフに見せてね。'}</p>${!demo && !state.exchanged ? '<button class="quiet" id="exchange">スタッフ用：交換済みにする</button>' : ''}<p class="micro">端末内の記録です。本番の景品交換は受付台帳でも確認してください。</p>`,
   );
-  modal.querySelector('#exchange')?.addEventListener('click', () => {
-    dialog(
-      '<h2>景品を渡しましたか？</h2><p>受付台帳を確認し、景品を渡した後に記録してください。</p><button class="primary" id="confirm-exchange">交換済みを記録</button>',
-    );
-    document.querySelector('#confirm-exchange').onclick = () => {
-      state.exchanged = true;
-      save();
-      finish();
-    };
-  });
+  modal.querySelector('#exchange')?.addEventListener('click', () => requirePin(confirmExchange));
+}
+function confirmExchange() {
+  dialog(
+    '<h2>景品を渡しましたか？</h2><p>受付台帳を確認し、景品を渡した後に記録してください。</p><button class="primary" id="confirm-exchange">交換済みを記録</button>',
+  );
+  document.querySelector('#confirm-exchange').onclick = () => {
+    state.exchanged = true;
+    save();
+    finish();
+  };
+}
+// スタッフ用PINをサーバーで確かめてから next を呼ぶ。PINはクライアントに置かない。
+function requirePin(next) {
+  dialog(
+    '<h2>スタッフ確認</h2><p>スタッフ用のPINを入力してください。</p><form id="pin-form"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required><button class="primary">確認する</button><p id="pin-error" role="status"></p></form>',
+  );
+  modal.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const error = document.querySelector('#pin-error');
+    try {
+      const r = await fetch('/api/staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: document.querySelector('#pin').value }),
+      });
+      if (r.ok) return next();
+      error.textContent =
+        r.status === 429
+          ? '試行回数が多すぎます。少し待ってからもう一度試してください。'
+          : r.status === 503
+            ? 'サーバーにスタッフ用PINが設定されていません。'
+            : 'PINが違います。';
+    } catch {
+      error.textContent = 'サーバーに接続できません。通信状態を確認してください。';
+    }
+  };
 }
 function help() {
   dialog(
@@ -183,10 +210,10 @@ function characters() {
 }
 function reset() {
   dialog(
-    '<h2>冒険の記録を消しますか？</h2><p>集めた花と交換済みの記録が消えます。この操作は取り消せません。</p><button class="primary" id="confirm-reset">記録を消して最初に戻る</button>',
+    '<h2>冒険の記録を消しますか？</h2><p>集めた花の記録が消えます。この操作は取り消せません。景品の交換済み記録は残ります。</p><button class="primary" id="confirm-reset">記録を消して最初に戻る</button>',
   );
   document.querySelector('#confirm-reset').onclick = () => {
-    state = fresh();
+    state = { ...fresh(), exchanged: state.exchanged };
     save();
     modal.close();
     render();
@@ -211,7 +238,7 @@ function setup() {
       flowers
         .map((f) => {
           const u = new URL('/', base);
-          u.searchParams.set('treasure', f.id);
+          u.searchParams.set('treasure', f.code);
           return `<article class="qr-panel"><p>百花星祭 · 星の花をさがして</p><h2>${f.icon} ${f.name}</h2><img src="/api/qr?url=${encodeURIComponent(u.href)}" alt="${f.name}のQRコード"><p>止まって読み取ろう！</p><small>${escape(u.href)}</small></article>`;
         })
         .join('');
@@ -220,3 +247,4 @@ function setup() {
 }
 render();
 openPending();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
